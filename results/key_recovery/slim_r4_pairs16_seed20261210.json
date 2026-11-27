@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "created_at_utc": "2026-11-24T19:35:55.663572+00:00",
+  "status": "complete",
+  "rounds": 4,
+  "pair_count": 16,
+  "seed": 20261210,
+  "model_path": "saved_models/best_distinguisher.pth",
+  "true_round_keys": [
+    38251,
+    18089,
+    4426,
+    40585
+  ],
+  "recovered_round_keys": [
+    0,
+    59578,
+    6510,
+    40585
+  ],
+  "all_round_keys_match": false,
+  "recovery_trace": [
+    {
+      "round": 4,
+      "inner_depth": 3,
+      "branch_path": [],
+      "true_subkey_rank": 1,
+      "top_candidates": [
+        {
+          "subkey": 40585,
+          "score": 0.9756211042404175
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "inner_depth": 2,
+      "branch_path": [
+        40585
+      ],
+      "true_subkey_rank": 15,
+      "top_candidates": [
+        {
+          "subkey": 6510,
+          "score": 0.9890976548194885
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "inner_depth": 1,
+      "branch_path": [
+        40585,
+        6510
+      ],
+      "true_subkey_rank": 23158,
+      "top_candidates": [
+        {
+          "subkey": 59578,
+          "score": 0.6436225771903992
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "inner_depth": 0,
+      "branch_path": [
+        40585,
+        6510,
+        59578
+      ],
+      "true_subkey_rank": null,
+      "top_candidates": [
+        {
+          "subkey": 0,
+          "score": 0.125
+        }
+      ]
+    }
+  ],
+  "elapsed_seconds": 235.629
+}

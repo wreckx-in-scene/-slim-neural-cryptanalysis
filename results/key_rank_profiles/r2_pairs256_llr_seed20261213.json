@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "created_at_utc": "2026-11-25T03:08:35.734644+00:00",
+  "kind": "known-outer-key diagnostic, not end-to-end attack",
+  "target_round": 2,
+  "pair_count": 256,
+  "seed": 20261213,
+  "score_mode": "llr",
+  "pairs_per_sample": 8,
+  "true_subkey": 60037,
+  "true_subkey_rank": 3425,
+  "true_subkey_score": 3.032356023788452,
+  "top_candidates": [
+    {
+      "subkey": 15749,
+      "score": 3.2649476528167725
+    },
+    {
+      "subkey": 4040,
+      "score": 3.251113176345825
+    },
+    {
+      "subkey": 3976,
+      "score": 3.250600576400757
+    },
+    {
+      "subkey": 2696,
+      "score": 3.2387640476226807
+    },
+    {
+      "subkey": 15744,
+      "score": 3.2369604110717773
+    },
+    {
+      "subkey": 2694,
+      "score": 3.2361578941345215
+    },
+    {
+      "subkey": 3462,
+      "score": 3.235410451889038
+    },
+    {
+      "subkey": 15750,
+      "score": 3.231130838394165
+    },
+    {
+      "subkey": 15756,
+      "score": 3.229438066482544
+    },
+    {
+      "subkey": 3467,
+      "score": 3.2294046878814697
+    }
+  ],
+  "elapsed_seconds": 125.759
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "post-key-recovery four-round text-decryption demonstration",
+  "recovery_record": "results/key_recovery/slim_r4_pairs16_llr_beam4-1-3-16-2-1_seed20261127.json",
+  "rounds": 4,
+  "recovered_round_keys": [
+    58423,
+    39996,
+    9348,
+    3356
+  ],
+  "plaintext": "Recovered keys decrypt this four-round SLIM message.",
+  "ciphertext_blocks_hex": [
+    "45EB893C",
+    "D186D9D3",
+    "A4720F42",
+    "A944FAF4",
+    "8EDB6B3E",
+    "746B6D6F",
+    "F25CCE05",
+    "D8FF24AA",
+    "07F63B24",
+    "92E9EF70",
+    "B9C1E1D6",
+    "5322303A",
+    "C4FB0005",
+    "38055C55"
+  ],
+  "decrypted_text": "Recovered keys decrypt this four-round SLIM message.",
+  "verified": true,
+  "limitation": "Uses a verified chosen-plaintext 4-round recovery result; not ciphertext-only or full SLIM decryption."
+}

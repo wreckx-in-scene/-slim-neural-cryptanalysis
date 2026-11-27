@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "kind": "held-out neural-distinguisher round sweep",
+  "results": [
+    {
+      "test_samples": 5000,
+      "accuracy": 1.0,
+      "roc_auc": 1.0,
+      "true_positive_rate": 1.0,
+      "true_negative_rate": 1.0,
+      "rounds": 1,
+      "model_path": "saved_models/experiments/slim32_80_r1_seed20261201.pth",
+      "test_path": "datasets/experiments/inner_r1/slim32_80_r1_seed20261201_test.npz"
+    },
+    {
+      "test_samples": 5000,
+      "accuracy": 0.9988,
+      "roc_auc": 1.0,
+      "true_positive_rate": 1.0,
+      "true_negative_rate": 0.9976000189781189,
+      "rounds": 2,
+      "model_path": "saved_models/experiments/slim32_80_r2_seed20261202.pth",
+      "test_path": "datasets/experiments/inner_r2/slim32_80_r2_seed20261202_test.npz"
+    },
+    {
+      "test_samples": 5000,
+      "accuracy": 0.9984,
+      "roc_auc": 0.99999888,
+      "true_positive_rate": 1.0,
+      "true_negative_rate": 0.9968000054359436,
+      "rounds": 3,
+      "model_path": "saved_models/experiments/slim32_80_r3_seed20261203.pth",
+      "test_path": "datasets/experiments/inner_r3/slim32_80_r3_seed20261203_test.npz"
+    },
+    {
+      "test_samples": 5000,
+      "accuracy": 0.975,
+      "roc_auc": 0.99272064,
+      "true_positive_rate": 0.9876000285148621,
+      "true_negative_rate": 0.9624000191688538,
+      "rounds": 4,
+      "model_path": "saved_models/best_distinguisher.pth",
+      "test_path": "datasets/experiments/slim32_80_r4_seed20261124_test.npz"
+    },
+    {
+      "test_samples": 2500,
+      "accuracy": 0.5164,
+      "roc_auc": 0.53174336,
+      "true_positive_rate": 0.5879999995231628,
+      "true_negative_rate": 0.4448000192642212,
+      "rounds": 5,
+      "model_path": "saved_models/experiments/slim32_80_r5_seed20261125.pth",
+      "test_path": "datasets/experiments/slim32_80_r5_seed20261125_test.npz"
+    }
+  ]
+}

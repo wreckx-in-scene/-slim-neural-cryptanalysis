@@ -1,0 +1,33 @@
+# Python caches and local environments
+__pycache__/
+*.py[cod]
+.venv/
+
+# IDE and editor state
+.idea/
+.vscode/
+
+# Node and temporary build output
+node_modules/
+.chart-data-*/
+.slides-build/
+tmp/
+
+# Generated data, checkpoints, and live app output
+datasets/
+data/datasets/
+saved_models/
+results/*.png
+results/evaluation_report.txt
+results/key_recovery_scores.png
+results/score_distribution.png
+results/training_history.png
+
+# Generated presentations and local scratch files
+output/
+tempCodeRunnerFile.py
+python test_round3_llr.py
+
+# Downloaded papers and duplicate figure exports
+assets/papers/*.pdf
+assets/papers/*.png

@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "method": "difference-only naive Bayes over eight ciphertext-difference nibbles",
+  "train_samples": 20000,
+  "test_samples": 5000,
+  "accuracy": 0.8312,
+  "roc_auc": 0.90935712,
+  "true_positive_rate": 0.8804000020027161,
+  "true_negative_rate": 0.7820000052452087
+}
