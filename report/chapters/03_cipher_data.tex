@@ -1,0 +1,76 @@
+\chapter{Cipher Model, Data Generation, and Experimental Design}
+
+This chapter defines the reduced-round SLIM model used by the experiments and explains why the data are generated synthetically. Synthetic data in this context does not mean arbitrary or unrealistic data: every positive example is produced by the cipher under the exact chosen-plaintext relation used by the attack.
+
+\section{SLIM-32/80 Structure}
+
+SLIM-32/80 has a 32-bit block divided into two 16-bit halves. Let the input to a round be $(L_i,R_i)$ and let $K_i$ denote the 16-bit round key. The Feistel update can be expressed as
+\begin{align}
+L_{i+1} &= R_i,\\
+R_{i+1} &= L_i \xor F(R_i,K_i),
+\end{align}
+where $F$ applies round-key addition by XOR, nibble substitution, and bit permutation according to the SLIM specification \cite{slim2020}. A Feistel construction makes decryption possible by applying the inverse round order; the project implementation tests that decryption returns the original plaintext for randomly generated keys and blocks.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.50\textwidth]{../assets/papers/slim-figure2-top-05.jpg}
+\caption{First two rounds of the SLIM encryption structure. The figure is derived from the SLIM specification \cite{slim2020}.}
+\label{fig:slim-rounds}
+\end{figure}
+
+The full cipher uses an 80-bit master key. In a four-round experiment only four 16-bit round-key words, K1 through K4, are consumed. Recovering these four words yields a four-round equivalent key: it suffices to encrypt and decrypt the four-round instance exactly, but it does not uniquely identify the unused portion of the 80-bit master-key schedule.
+
+\section{Round-Key Handling}
+
+The implementation follows the documented initial ordering of the first key words and implements the later schedule for longer reduced-round runs. The project test suite checks both ordinary encryption/decryption round trips and the expected initial key-word ordering. This matters because a key-recovery result is meaningful only if encryption, partial decryption, and reconstruction use the same round convention.
+
+For the selected four-round attack, the attacker ultimately seeks the ordered vector
+\begin{equation}
+\mathbf{K}^{(4)}=(K_1,K_2,K_3,K_4), \qquad K_i\in\{0,1\}^{16}.
+\end{equation}
+The key-recovery objective is not to invert an arbitrary full-cipher ciphertext. It is to identify this vector under the selected chosen-plaintext experiment and validate it on data withheld from the ranking stage.
+
+\section{Chosen-Plaintext Pair Generation}
+
+Each positive sample begins with a random plaintext $P$. The paired plaintext is
+\begin{equation}
+P' = P \xor \Delta_P, \qquad \Delta_P=\mathtt{0x00400000}.
+\end{equation}
+Both plaintexts are encrypted under the same master key and round count, producing $(C_0,C_1)$. This pair is labeled real or positive. A negative sample uses an independently generated second plaintext rather than the prescribed differential partner, giving a pair with no intentional input relation.
+
+The network receives a 64-bit binary vector formed by concatenating two 32-bit ciphertexts. Each 32-bit ciphertext is represented as its left and right 16-bit halves, so the input layout is
+\begin{equation}
+[C_{0,L},C_{0,R},C_{1,L},C_{1,R}]\in\{0,1\}^{64}.
+\end{equation}
+This representation preserves individual ciphertext bits and the ordered relationship between the two ciphertexts. The classical baseline deliberately uses less information: only the eight nibbles of $C_0\xor C_1$.
+
+\section{Why the Data Are Synthetic}
+
+The ciphertext distribution of a block cipher is determined by the cipher, the key, the plaintext blocks, and the attack model. A language corpus such as Tiny Shakespeare is useful for natural-language modeling, but it is not an appropriate training set for a differential cryptanalysis experiment. Feeding natural-language plaintext into the classifier would introduce properties of English that are unrelated to SLIM's differential structure. It could also produce misleadingly easy distinctions based on data-format artifacts rather than cipher behavior.
+
+Synthetic generation solves this problem by sampling directly from the mathematical experiment. The model does not learn the semantic content of plaintext. It learns a statistical difference between ciphertext pairs created with the selected XOR relation and ciphertext pairs created without it. Once a correct reduced-round key is recovered, any plaintext with the appropriate block encoding can be encrypted or decrypted; the choice of training plaintext source is not what provides that ability.
+
+\section{Key-Disjoint Train, Validation, and Test Splits}
+
+The experiment generator builds all three dataset splits together from mutually disjoint pools of 80-bit master keys. It records one-way fingerprints of the master keys in dataset metadata, enabling the split-isolation test without persisting raw master keys. The r4 baseline configuration uses 50 distinct master keys per split.
+
+\begin{table}[H]
+\centering
+\caption{Four-round neural-distinguisher dataset configuration.}
+\label{tab:r4-data}
+\begin{tabular}{lrrp{2.2in}}
+\toprule
+Split & Pairs & Master keys & Purpose\\
+\midrule
+Training & 20,000 & 50 & Fit model parameters\\
+Validation & 5,000 & 50, disjoint & Select the checkpoint and stopping point\\
+Test & 5,000 & 50, disjoint & Report final held-out metrics\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The validation set participates in model selection. The test set does not. This separation is particularly important in neural cryptanalysis because a model can otherwise benefit from key-specific patterns or be tuned repeatedly on the same evaluation data. The r4 result reported later is therefore a held-out result for both ciphertext pairs and master keys.
+
+\section{Experiment Artifacts}
+
+Every experiment writes machine-readable output. Dataset files record the round count, input difference, seed, split seed, sample count, and key fingerprints. Benchmark scripts write JSON containing the relevant scores and model paths. Recovery runs additionally record candidate ranks, beam widths, recovered round keys, elapsed time, and the verification outcome. The saved artifacts serve two purposes: they make figures traceable, and they prevent a result table from depending only on manually copied terminal output.

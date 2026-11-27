@@ -1,0 +1,49 @@
+\chapter{Research Contributions, Limitations, and Conclusion}
+
+\section{Summary of the Work}
+
+This project develops a reproducible reduced-round neural-cryptanalysis pipeline for SLIM-32/80. The work begins with a tested cipher implementation and a controlled chosen-plaintext data generator. It then trains a residual CNN on key-disjoint datasets, compares it against a transparent difference-only baseline, measures performance from one to five rounds, and converts the neural score into a four-round chosen-plaintext recovery procedure.
+
+The central experimental result is a held-out r4 neural distinguisher with 97.50\% accuracy and 0.9927 ROC-AUC, followed by a verified recovery of K1--K4 using 16 chosen pairs, LLR scoring, K4 beam one, and K3 beam sixteen. The recovered vector decrypts an independently checked four-round text demonstration.
+
+\section{Research Contributions}
+
+The project makes the following contributions.
+\begin{enumerate}[label=\arabic*.]
+    \item \textbf{An auditable SLIM experimental model.} The implementation supports reduced-round encryption and decryption, checks round trips and key ordering, and separates the full 80-bit master-key notion from the 16-bit round keys consumed by a reduced-round run.
+    \item \textbf{Key-disjoint neural-distinguisher evaluation.} Training, validation, and test data are generated from non-overlapping master-key pools with stored metadata and fingerprints. This makes the r4 result stronger than a classifier result evaluated under an unspecified split.
+    \item \textbf{A controlled neural-versus-classical comparison.} The residual CNN and a difference-only Naive Bayes baseline are evaluated on the same held-out r4 split. The report states exactly what the baseline models and what it does not model.
+    \item \textbf{A measured round boundary.} Separate r1--r5 models show a high distinguisher signal through r4 and a near-chance r5 bounded result. The report presents this as a budget-dependent empirical boundary.
+    \item \textbf{Verified chosen-plaintext round-key recovery.} The work combines neural candidate ranking with exact K1/K2 equations and verifies the recovered K1--K4 vector on a separate pair. This turns a subkey-ranking demonstration into an end-to-end reduced-round attack trace.
+    \item \textbf{Reproducibility artifacts and presentation tooling.} Tests, JSON records, plots, a dashboard, command-line evidence, and a presentation make the result inspectable by an evaluator.
+\end{enumerate}
+
+\section{Limitations}
+
+The following limits are essential to the interpretation of the results.
+\begin{itemize}
+    \item \textbf{Reduced-round scope.} The verified recovery applies to four rounds. Full SLIM specifies 32 rounds, and no full-cipher break is claimed.
+    \item \textbf{Chosen-plaintext model.} The attack uses pairs with a selected input XOR difference and retains known plaintext values for the K1/K2 endgame. It is not a ciphertext-only attack.
+    \item \textbf{Equivalent key, not unique master key.} K1--K4 reproduce four-round behavior, but K5 and later schedule material are unused. The four recovered words do not uniquely determine the 80-bit master key.
+    \item \textbf{Single recorded successful trace.} The successful recovery is reproducible and verified, but the current report does not estimate success probability over a large population of independent attack keys and seeds.
+    \item \textbf{Bounded r5 experiment.} The r5 result uses fewer samples and epochs than the r4 baseline. It is evidence of a practical limit under the recorded configuration, not an impossibility result.
+    \item \textbf{Limited classical baseline.} The Naive Bayes baseline is transparent and useful for controlled comparison, but it is not a state-of-the-art classical SLIM key-recovery implementation.
+\end{itemize}
+
+\section{Future Scope}
+
+Several follow-up directions are technically meaningful.
+\begin{enumerate}[label=\arabic*.]
+    \item Repeat the key-recovery experiment across many independently generated master keys and report success rate, median rank, data complexity, and runtime distributions.
+    \item Profile wrong-key responses at several pair counts and use the profiles to build a more principled guided or Bayesian candidate search.
+    \item Compare against stronger classical techniques derived from explicit SLIM differential characteristics or formal trail searches.
+    \item Investigate multi-pair and multi-difference neural inputs, which are common extensions in neural differential cryptanalysis.
+    \item Study network explanations through bit-ablation, feature sensitivity, and comparison with predicted differential behavior, while treating visual importance maps cautiously.
+    \item Extend the benchmark architecture to plug-in lightweight ciphers such as PRESENT, SIMON, SPECK, and GIFT, while preserving cipher-specific attack assumptions.
+\end{enumerate}
+
+\section{Conclusion}
+
+The project demonstrates that a neural distinguisher becomes a useful cryptanalytic component only when it is embedded in a complete experimental chain: controlled differential data, key-disjoint evaluation, a transparent comparison, candidate ranking, correct cipher inversion, and independent verification. Under that chain, the project recovers and verifies all four round keys of a four-round SLIM instance with 16 chosen plaintext pairs and decrypts a short message using the recovered equivalent key.
+
+The correct final conclusion is therefore specific and defensible: this is a reproducible chosen-plaintext key-recovery study for four reduced rounds of SLIM-32/80. It is not a break of full 32-round SLIM, and it does not claim ciphertext-only plaintext recovery. The result is valuable because it documents both a successful reduced-round recovery and the measured boundary beyond which the current bounded neural setup loses its distinguishing signal.

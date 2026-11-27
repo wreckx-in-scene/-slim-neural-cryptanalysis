@@ -1,0 +1,52 @@
+\chapter{Literature Review}
+
+This chapter places the project in the context of differential cryptanalysis, lightweight-cipher analysis, and neural distinguishers. The aim is not to claim that the present experiment matches the scale of published attacks on other ciphers. Instead, the literature explains the methodological choices and the need to state reduced-round security claims carefully.
+
+\section{Classical Differential Cryptanalysis}
+
+Differential cryptanalysis was developed as a general method for analyzing iterated block ciphers by Biham and Shamir \cite{biham1991}. The central object is a differential transition: an input difference enters a nonlinear layer, and the analyst measures the probability of an output difference. In substitution-permutation and Feistel designs, these local transitions can be combined into trails or hulls across several rounds. A high-probability trail may yield a distinguisher or may be used to rank a subkey by partially undoing an outer round.
+
+Classical techniques are attractive because the assumptions are explicit. A trail describes which differences are expected at each step, and a likelihood score can be traced to tabulated transition probabilities. Their limitation is model choice. A simple model may treat features independently or focus only on ciphertext differences, thereby discarding dependencies among bits, words, or multiple pairs. A neural distinguisher is interesting precisely because it can learn a richer score from labeled samples; it is not interesting merely because it uses a neural network.
+
+\section{SLIM and Lightweight-Cipher Analysis}
+
+Aboushosha \textit{et al.} proposed SLIM for constrained health-oriented IoT settings \cite{slim2020}. SLIM-32/80 uses a 32-bit block divided into two 16-bit Feistel branches, 4-bit substitution boxes, a permutation layer, and 16-bit round keys derived from an 80-bit master key. Its small block size is convenient for controlled experiments, but it also means that results must be interpreted relative to the stated round count, data model, and key-recovery complexity.
+
+Subsequent work has studied SLIM using formal trail-search methods. Sugio used mixed-integer linear programming to search for linear, zero-correlation, impossible-differential, and integral distinguishers, including a key-recovery experiment on a 16-round reduced variant \cite{sugio2024}. That result has a very different setting and complexity from this project. Its relevance here is twofold: it confirms that SLIM can be analyzed with modern systematic techniques, and it reinforces the need to identify the exact round count rather than using the phrase ``break SLIM'' without qualification.
+
+\section{Neural Differential Cryptanalysis}
+
+Gohr's CRYPTO 2019 work established neural differential cryptanalysis as a practical research direction for round-reduced Speck32/64 \cite{gohr2019}. The approach trains a neural classifier to distinguish ciphertext pairs created under a fixed input difference from pairs created under a random relation. Gohr further connected the distinguisher to key ranking and guided search, demonstrating that a neural score can support an actual cryptanalytic workflow rather than only a classification benchmark.
+
+Three lessons from that work guide the present project. First, the training distribution must match the intended attack model. Second, accuracy alone is insufficient: a successful attack requires that correct key guesses rank above wrong guesses after partial decryption. Third, a key-recovery claim must be independently verified. The present implementation follows this structure at a smaller scale: it records the input difference, key pools, model checkpoints, candidate ranks, beam widths, and final verification result.
+
+The field has expanded rapidly. A recent survey by Gerault \textit{et al.} catalogues neural differential distinguishers, key-recovery methods, multi-pair inputs, and open questions about fair comparison and scaling \cite{gerault2024}. These questions are relevant to the present work. In particular, a score on a fixed synthetic experiment should not be treated as evidence of an attack on a full cipher, and a neural-versus-classical comparison should specify exactly which classical model is used.
+
+\section{Residual Convolutional Networks}
+
+The neural distinguisher uses one-dimensional convolution over a bit representation of the two ciphertext blocks. A convolutional layer shares a small filter across bit positions. This is suitable for learning local patterns while keeping parameter count modest. The residual connection introduced by He \textit{et al.} adds the block input to its learned transformation \cite{he2016}:
+\begin{equation}
+\mathbf{y} = \sigma\left(\mathbf{x} + F(\mathbf{x};\theta)\right),
+\end{equation}
+where $F$ denotes the two convolutional transformations in a residual block and $\sigma$ is the activation function. The skip path allows the block to learn a perturbation of its input rather than an entirely new representation. This architecture is not cryptanalysis-specific, but it has become a common backbone for neural distinguishers because it can be trained to nontrivial depth while preserving information from earlier layers.
+
+The project adapts the general residual-network idea to a 64-bit input. The network begins with a $1 \times 1$ convolution that maps four 16-bit words into 32 feature channels, applies ten residual blocks with kernel width three, flattens the features, and applies two 64-unit dense layers followed by a sigmoid output. This is an implementation choice inspired by the Gohr-style design, not a reproduction of every architecture or hyperparameter in prior work.
+
+\section{Classical Baselines and Fair Comparison}
+
+Machine-learning comparisons can be misleading when a neural model is measured against an overly weak baseline. The baseline in this project is therefore described narrowly. It uses the eight four-bit nibbles of the ciphertext difference $C_0 \xor C_1$, estimates smoothed class-conditional frequencies from the training split, and sums independent-nibble log likelihoods. This produces a transparent score, but it is not an optimized SLIM differential trail, a full difference-distribution-table attack, or a claim about the strongest classical method.
+
+The comparison is still useful because both approaches receive the same train and held-out test splits. If the neural model performs better, the conclusion is only that the neural model outperforms this specified difference-only baseline under the recorded experiment. The report does not elevate that result into a general claim that neural cryptanalysis dominates all classical cryptanalysis.
+
+\section{Gap Addressed by This Work}
+
+The project addresses an educational and experimental gap rather than claiming a new state of the art. It builds a compact, inspectable pipeline around SLIM in which the following pieces are connected:
+\begin{itemize}
+    \item a SLIM implementation with encryption/decryption tests and documented round-key handling;
+    \item key-disjoint synthetic datasets that prevent a model from learning split-specific master keys;
+    \item a neural distinguisher and a transparent classical comparator;
+    \item a measured one-to-five-round boundary; and
+    \item an end-to-end four-round recovery trace, including a separate verification pair and post-recovery decryption.
+\end{itemize}
+
+The contribution is therefore a reproducible reduced-round case study that demonstrates how neural classification becomes cryptanalytic evidence only when it is converted into ranked key hypotheses and then verified.

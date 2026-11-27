@@ -1,0 +1,156 @@
+\documentclass[12pt,letterpaper,openany]{book}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+\usepackage{enumitem}
+
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=blue,urlcolor=blue,pdftitle={Neural Cryptanalysis of Reduced-Round SLIM},pdfauthor={Amogh Dandotiya and Anshu Kumar}}
+\setlength{\parindent}{0.35in}
+\setlength{\parskip}{0pt}
+\renewcommand{\arraystretch}{1.25}
+\newcommand{\xor}{\mathbin{\oplus}}
+\newcommand{\SLIM}{\textsc{slim}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\reporttitle}{Neural Cryptanalysis of Reduced-Round SLIM}
+\newcommand{\authors}{Amogh Dandotiya (1062)\\Anshu Kumar (1067)}
+\newcommand{\supervisor}{Prof. S K Hafizul Islam}
+
+\lstset{basicstyle=\ttfamily\small,frame=single,breaklines=true,columns=fullflexible,backgroundcolor=\color{gray!7}}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{1.1in}
+{\LARGE\bfseries \reporttitle\par}
+\vspace{0.42in}
+{\large Report submitted to\par}
+\vspace{0.15in}
+{\Large\bfseries Indian Institute of Information Technology Kalyani\par}
+\vspace{0.23in}
+{\large in partial fulfilment of the requirements\\for the award of the degree\par}
+\vspace{0.14in}
+{\Large\bfseries Bachelor of Technology\par}
+\vspace{0.06in}
+{\large in\par}
+\vspace{0.06in}
+{\Large\bfseries Computer Science and Engineering\par}
+\vspace{0.26in}
+{\large by\par}
+\vspace{0.10in}
+{\large \authors\par}
+\vspace{0.30in}
+{\large Under the supervision of\par}
+\vspace{0.08in}
+{\Large\bfseries \supervisor\par}
+\vfill
+{\large\bfseries DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING\par}
+{\large\bfseries INDIAN INSTITUTE OF INFORMATION TECHNOLOGY KALYANI\par}
+{\large KALYANI - 741235, WEST BENGAL, INDIA\par}
+\vspace{0.42in}
+{\large November, 2026\par}
+\end{titlepage}
+
+\frontmatter
+
+\chapter*{Certificate}
+\addcontentsline{toc}{chapter}{Certificate}
+\noindent\textbf{INDIAN INSTITUTE OF INFORMATION TECHNOLOGY KALYANI}\\
+\textit{An Institute of National Importance}
+
+\vspace{0.35in}
+\begin{center}\Large\scshape Certificate\end{center}
+\vspace{0.15in}
+\noindent This is to certify that the report entitled \textit{\reporttitle}, submitted by Amogh Dandotiya (1062) and Anshu Kumar (1067), undergraduate students in the Department of Computer Science and Engineering, Indian Institute of Information Technology Kalyani, is an original academic project carried out under my supervision and guidance. The work, techniques, implementation, and results presented in this report have not been submitted to any other university or institute for the award of any other degree or diploma.
+
+\vspace{1.2in}
+\begin{flushright}
+\textbf{\supervisor}\\
+Department of Computer Science and Engineering\\
+Indian Institute of Information Technology Kalyani\\
+West Bengal - 741235, India
+\end{flushright}
+
+\chapter*{Declaration}
+\addcontentsline{toc}{chapter}{Declaration}
+\noindent We declare that the work presented in this report, entitled \textit{\reporttitle}, is an authentic record of our work carried out during the academic project under the supervision of \supervisor. The material in this report has not been submitted by us for the award of any other degree or diploma at this or any other institution.
+
+\vspace{1.1in}
+\noindent
+\begin{minipage}[t]{0.45\textwidth}\centering
+Amogh Dandotiya\\(1062)\\[0.65in]
+Signature and date
+\end{minipage}\hfill
+\begin{minipage}[t]{0.45\textwidth}\centering
+Anshu Kumar\\(1067)\\[0.65in]
+Signature and date
+\end{minipage}
+
+\chapter*{Acknowledgements}
+\addcontentsline{toc}{chapter}{Acknowledgements}
+\noindent We express our sincere gratitude to our supervisor, \supervisor, for guidance, technical feedback, and encouragement throughout this project. We thank the Department of Computer Science and Engineering, IIIT Kalyani, for the academic environment and resources that supported this work. We also thank our friends, classmates, and families for their support during the implementation, testing, documentation, and presentation of the project.
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\noindent Lightweight block ciphers are intended for constrained systems, yet their compact structure also makes reduced-round analysis a useful setting for studying modern cryptanalytic techniques. This report presents a reproducible neural-cryptanalysis study of reduced-round SLIM-32/80. The study combines a key-disjoint chosen-plaintext dataset generator, a residual convolutional neural distinguisher, a transparent difference-only classical baseline, an evaluation sweep from one to five rounds, and a four-round chosen-plaintext key-recovery pipeline. On a held-out four-round test set containing 5,000 ciphertext pairs encrypted under master keys unseen during training and validation, the neural distinguisher achieves 97.50\% accuracy and 0.9927 ROC-AUC. The classical difference-only baseline reaches 83.12\% accuracy and 0.9094 ROC-AUC on the same split. Under the bounded five-round experiment budget, the neural signal falls to 51.64\% accuracy and 0.5317 ROC-AUC.
+
+\noindent The key-recovery experiment scores all 65,536 candidates for the outer round key, retains a small beam at the next round, solves the first two round keys using known plaintext/state equations, and validates the resulting equivalent key on a held-out plaintext/ciphertext pair. In the latest recorded trial, 16 chosen plaintext pairs recover K1--K4 exactly in 112.703 seconds on CPU. The recovered key path then decrypts a short text message. The report clearly distinguishes this reduced-round, chosen-plaintext result from a break of full 32-round SLIM or recovery of its unique 80-bit master key.
+
+\vspace{0.15in}
+\noindent\textbf{Keywords:} Lightweight cryptography, SLIM, differential cryptanalysis, neural distinguisher, residual neural network, chosen-plaintext attack, key recovery, reproducible evaluation.
+
+\tableofcontents
+\listoffigures
+
+\chapter*{List of Acronyms}
+\addcontentsline{toc}{chapter}{List of Acronyms}
+\begin{longtable}{p{1.15in}p{4.8in}}
+\textbf{Abbreviation} & \textbf{Full form}\\\hline
+AI & Artificial Intelligence\\
+AUC & Area Under the Receiver Operating Characteristic Curve\\
+BCE & Binary Cross-Entropy\\
+CNN & Convolutional Neural Network\\
+CPU & Central Processing Unit\\
+DDT & Difference Distribution Table\\
+IoT & Internet of Things\\
+LLR & Log-Likelihood Ratio\\
+MLP & Multi-Layer Perceptron\\
+ROC & Receiver Operating Characteristic\\
+S-box & Substitution box\\
+TNR & True Negative Rate\\
+TPR & True Positive Rate\\
+\end{longtable}
+
+\mainmatter
+\include{chapters/01_introduction}
+\include{chapters/02_literature_review}
+\include{chapters/03_cipher_data}
+\include{chapters/04_methodology}
+\include{chapters/05_results}
+\include{chapters/06_conclusion}
+\include{chapters/appendices}
+
+\begin{thebibliography}{99}
+\bibitem{biham1991} E. Biham and A. Shamir, ``Differential cryptanalysis of DES-like cryptosystems,'' \textit{Journal of Cryptology}, vol. 4, no. 1, pp. 3--72, 1991. doi: 10.1007/BF00630563.
+\bibitem{slim2020} B. Aboushosha, R. A. Ramadan, A. D. Dwivedi, A. El-Sayed, and M. M. Dessouky, ``SLIM: A lightweight block cipher for Internet of Health Things,'' \textit{IEEE Access}, vol. 8, pp. 203747--203757, 2020. doi: 10.1109/ACCESS.2020.3036589.
+\bibitem{gohr2019} A. Gohr, ``Improving attacks on round-reduced Speck32/64 using deep learning,'' in \textit{Advances in Cryptology -- CRYPTO 2019}, pp. 150--179, 2019. doi: 10.1007/978-3-030-26951-7\_6.
+\bibitem{he2016} K. He, X. Zhang, S. Ren, and J. Sun, ``Deep residual learning for image recognition,'' in \textit{Proceedings of CVPR}, pp. 770--778, 2016. doi: 10.1109/CVPR.2016.90.
+\bibitem{sugio2024} N. Sugio, ``Bit-based evaluation of lightweight block ciphers SLIM, LBC-IoT, and SLA by mixed integer linear programming,'' \textit{IET Information Security}, vol. 2024, 1741613, 2024. doi: 10.1049/2024/1741613.
+\bibitem{gerault2024} D. Gerault, A. Hambitzer, M. Huppert, and S. Picek, ``Survey: Six years of neural differential cryptanalysis,'' IACR Cryptology ePrint Archive, Report 2024/1300, 2024.
+\bibitem{goodfellow2016} I. Goodfellow, Y. Bengio, and A. Courville, \textit{Deep Learning}. MIT Press, 2016.
+\end{thebibliography}
+
+\end{document}

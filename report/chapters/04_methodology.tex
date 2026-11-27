@@ -1,0 +1,103 @@
+\chapter{Proposed Methodology}
+
+This chapter describes the neural distinguisher, the training process, the classical comparator, and the four-round recovery method. The design makes a deliberate distinction between a classifier that separates two distributions and an attack that outputs a verified key.
+
+\section{End-to-End Pipeline}
+
+The workflow has five stages. First, the experiment generator creates positive and negative ciphertext-pair examples under the fixed input difference. Second, the neural network is trained on the key-disjoint training set and selected using validation accuracy. Third, the final checkpoint is evaluated once on the held-out key pool. Fourth, the network scores candidate subkeys after partial decryption. Finally, the candidate round-key path is verified against data not used for ranking.
+
+\begin{figure}[H]
+\centering
+\fbox{\begin{minipage}{0.90\textwidth}
+\centering
+Chosen plaintext pairs $\rightarrow$ key-disjoint datasets $\rightarrow$ residual CNN distinguisher $\rightarrow$ K4/K3 ranking $\rightarrow$ K1/K2 exact equations $\rightarrow$ held-out verification $\rightarrow$ post-recovery decryption
+\end{minipage}}
+\caption{Conceptual flow of the reduced-round neural-cryptanalysis pipeline.}
+\label{fig:pipeline}
+\end{figure}
+
+\section{Residual CNN Architecture}
+
+The model is a one-dimensional residual convolutional network based on the broad architecture family used in neural differential cryptanalysis \cite{gohr2019}. The 64-bit input is reshaped into four 16-bit channels. An initial convolution with 32 filters and kernel width one maps the raw words into feature channels. Ten residual blocks follow; each block applies two width-three convolutions with batch normalization and ReLU activations, then adds the block input through a skip connection. The features are flattened and passed through two dense layers of 64 units before a final sigmoid score.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.68\textwidth]{../assets/papers/gohr-network-figure.jpg}
+\caption{Gohr-style residual neural-distinguisher architecture. The project uses the same high-level pattern of initial convolution, residual tower, and prediction head; exact layer depth and input layout are configured for 64-bit SLIM ciphertext-pair inputs. The residual-network approach is due to Gohr \cite{gohr2019}.}
+\label{fig:gohr-architecture}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Neural-distinguisher configuration for the r4 baseline.}
+\label{tab:model-config}
+\begin{tabular}{lp{3.3in}}
+\toprule
+Component & Configuration\\
+\midrule
+Input & Four 16-bit ciphertext words, represented as 64 bits\\
+Initial layer & 1D convolution, 32 output channels, kernel width 1\\
+Residual tower & 10 blocks; each block has two 32-channel width-three convolutions\\
+Normalization and activation & Batch normalization and ReLU\\
+Prediction head & Flattened features, dense 64, dense 64, sigmoid output\\
+Loss & Binary cross-entropy\\
+Optimizer & Adam, learning rate 0.001\\
+Batch size & 512\\
+Maximum epochs & 20 for r4 baseline\\
+Checkpoint selection & Highest validation accuracy; stop after reaching 98.0\% validation accuracy\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For input $x$ and label $y\in\{0,1\}$, the final score $p=f_\theta(x)$ is trained with binary cross-entropy:
+\begin{equation}
+\mathcal{L}_{\mathrm{BCE}} = -\frac{1}{N}\sum_{j=1}^{N}\left[y_j\log p_j+(1-y_j)\log(1-p_j)\right].
+\end{equation}
+At inference, a threshold of 0.5 converts the probability into a binary prediction. The threshold is used for accuracy, TPR, and TNR; the ROC curve varies this threshold to measure ranking quality across all operating points.
+
+\section{Evaluation Metrics}
+
+Let TP, TN, FP, and FN be the entries of the binary confusion matrix. The report uses
+\begin{align}
+\mathrm{Accuracy} &= \frac{TP+TN}{TP+TN+FP+FN},\\
+\mathrm{TPR} &= \frac{TP}{TP+FN},\\
+\mathrm{TNR} &= \frac{TN}{TN+FP}.
+\end{align}
+ROC-AUC measures the ability of the raw score to order positive examples above negative examples independent of one fixed threshold. The held-out test results report all four quantities because a high accuracy can conceal a classifier that favors one class.
+
+\section{Classical Difference-Only Baseline}
+
+The baseline transforms the 64-bit model input into the eight nibbles of the ciphertext difference $D=C_0\xor C_1$. For each nibble position $i\in\{1,\ldots,8\}$ and each nibble value $v\in\{0,\ldots,15\}$, it estimates class-conditional frequencies with Laplace smoothing. Its score is an independent-nibble log-likelihood ratio:
+\begin{equation}
+s(D)=\sum_{i=1}^{8}\log\frac{\Pr(D_i\mid y=1)}{\Pr(D_i\mid y=0)}.
+\end{equation}
+Samples with non-negative score are classified as positive. This method is deliberately transparent: every term is tied to a ciphertext-difference nibble frequency. It is also deliberately limited. It ignores bit-level relationships, pair ordering, and dependencies between nibble positions. The baseline therefore provides a reproducible reference, not an upper bound on all classical SLIM cryptanalysis.
+
+\section{Round-Sweep Method}
+
+The project evaluates separately trained distinguishers at one through five rounds. Each reported result uses its own held-out test split. The r1--r4 models use their stored configurations, while the r5 run deliberately uses a smaller budget of 10,000/2,500/2,500 pairs and ten epochs to establish a practical boundary within available CPU time. The sweep does not interpolate one model across round counts; it measures a trained model at each stated depth.
+
+\section{Candidate Ranking and LLR Aggregation}
+
+Key recovery begins at the outer round. For each trial subkey $k$ in the $2^{16}$-element subkey space, the attack partially decrypts the ciphertexts one round under $k$, converts the resulting pairs to the network input representation, and scores them with the appropriate inner-round distinguisher. The mean-probability score is useful for diagnostics. The successful recovery run uses log-likelihood-ratio aggregation:
+\begin{equation}
+\mathrm{LLR}(k)=\sum_{j=1}^{m}\log\left(\frac{p_{j,k}}{1-p_{j,k}}\right),
+\end{equation}
+where $p_{j,k}$ is the neural score of pair $j$ after partial decryption under candidate $k$. In practice, probabilities are clipped away from zero and one before taking logarithms.
+
+The attack exhaustively evaluates all 65,536 candidates at the K4 stage. The highest ranked K4 candidate is retained. The recovered outer key is peeled, then K3 candidates are ranked with a two-round model. A beam width of 16 retains the K3 candidates required by the recorded trial; the correct K3 has rank 16 rather than rank 1.
+
+\section{Exact K1 and K2 Endgame}
+
+The project initially investigated a neural K2 ranking stage and found it too weak for reliable recovery. The final approach instead uses values known in the chosen-plaintext experiment. After K4 and K3 are peeled, a candidate branch reaches the two-round state $(L_2,R_2)$. Given original plaintext $(L_0,R_0)$, the Feistel equations are
+\begin{align}
+L_2 &= L_0 \xor F(R_0,K_1),\\
+R_2 &= R_0 \xor F(L_2,K_2).
+\end{align}
+Each 16-bit key can be found by exhaustive matching against the observed state relation. The computed K1 and K2 must satisfy all available pairs. This is an exact known-plaintext calculation within the selected reduced-round model; it does not make the overall attack ciphertext-only.
+
+\section{Verification and Reproducibility}
+
+For every surviving candidate path, the code reconstructs a four-round equivalent key, decrypts the held-out known ciphertext, and checks equality with the held-out known plaintext. It separately compares recovered round keys with the test key generated by the reproducible experiment. The run stores a JSON trace with seed, rounds, pair count, beam widths, score mode, candidate ranks, recovered keys, elapsed seconds, and status.
+
+The repository includes unit and integration tests for encryption/decryption, full-depth partial decryption, initial key ordering, split isolation, the classical baseline, initial-key recovery equations, and text block round trips. The final local test command reports 11 passed tests. The purpose is not merely software hygiene: a recovery claim is only credible if the cipher model and the experiment bookkeeping are checked independently of the final number.

@@ -1,0 +1,143 @@
+\chapter{Results and Discussion}
+
+This chapter reports the results stored by the experiment scripts. The order follows the logic of the work: validate the distinguisher on unseen keys, compare it with a transparent baseline, locate the round boundary, then show how a neural score contributes to a verified four-round key recovery.
+
+\section{Four-Round Held-Out Distinguisher}
+
+The four-round neural model was trained on 20,000 pairs, selected on 5,000 validation pairs, and tested on 5,000 pairs encrypted under a disjoint pool of 80-bit master keys. The best validation checkpoint reached 98.08\% accuracy. Table \ref{tab:r4-heldout} reports the final held-out result.
+
+\begin{table}[H]
+\centering
+\caption{Held-out four-round neural-distinguisher results.}
+\label{tab:r4-heldout}
+\begin{tabular}{lrp{2.65in}}
+\toprule
+Metric & Value & Interpretation\\
+\midrule
+Accuracy & 97.50\% & Correct real-versus-random pair classification\\
+ROC-AUC & 0.9927 & Strong probability ranking across thresholds\\
+True positive rate & 98.76\% & Real differential pairs detected\\
+True negative rate & 96.24\% & Random-pair class rejected\\
+Test samples & 5,000 & Held-out pairs under disjoint master keys\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The ROC curve and confusion matrix provide more detail than accuracy alone. The ROC curve is close to the top-left corner, consistent with an AUC of 0.9927. The confusion matrix shows 2,406 correctly rejected random samples, 2,469 correctly detected real samples, 94 random samples predicted as real, and 31 real samples predicted as random. The asymmetry is visible in the TPR and TNR values, but both remain high.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{../results/roc_curve.png}
+\caption{ROC curve of the four-round neural distinguisher on the held-out key-disjoint test split.}
+\label{fig:roc}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.58\textwidth]{../results/confusion_matrix.png}
+\caption{Confusion matrix for the held-out four-round neural-distinguisher test.}
+\label{fig:confusion}
+\end{figure}
+
+The training history is useful as a diagnostic rather than a proof of generalization. It shows that the training and validation metrics improved during the r4 baseline run and that the selected checkpoint was chosen by validation accuracy. The held-out key pool remains the meaningful final test.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.83\textwidth]{../results/training_history.png}
+\caption{Training and validation history saved by the four-round training run.}
+\label{fig:training-history}
+\end{figure}
+
+\section{Neural Model Versus Classical Baseline}
+
+The comparison uses exactly the same r4 held-out test split. The classical baseline computes a Naive Bayes likelihood ratio from the eight ciphertext-difference nibbles. The neural model receives the ordered 64-bit pair representation and can learn dependencies not encoded by the independent-nibble assumption.
+
+\begin{table}[H]
+\centering
+\caption{Classical difference-only baseline and neural distinguisher on the same held-out r4 test set.}
+\label{tab:baseline}
+\begin{tabular}{lrrrr}
+\toprule
+Method & Accuracy & ROC-AUC & TPR & TNR\\
+\midrule
+Difference-only Naive Bayes & 83.12\% & 0.9094 & 88.04\% & 78.20\%\\
+Residual CNN & 97.50\% & 0.9927 & 98.76\% & 96.24\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The neural model performs substantially better in this controlled comparison. The correct interpretation is narrow: on this input difference, data split, and r4 task, the residual CNN outperforms the transparent independent-nibble model. The baseline is not an optimized differential trail attack and therefore the table does not establish superiority over every classical cryptanalytic technique.
+
+\section{Rounds Versus Success Boundary}
+
+The round sweep evaluates independently trained distinguishers from r1 to r5. Table \ref{tab:round-sweep} records the saved held-out results.
+
+\begin{table}[H]
+\centering
+\caption{Held-out neural-distinguisher sweep across reduced-round SLIM instances.}
+\label{tab:round-sweep}
+\begin{tabular}{r@{\quad}r@{\quad}r@{\quad}r@{\qquad}l}
+\toprule
+Rounds & Test pairs & Accuracy & ROC-AUC & Comment\\
+\midrule
+1 & 5,000 & 100.00\% & 1.0000 & Strongly distinguishable\\
+2 & 5,000 & 99.88\% & 1.0000 & Strongly distinguishable\\
+3 & 5,000 & 99.84\% & 1.0000 & Strongly distinguishable\\
+4 & 5,000 & 97.50\% & 0.9927 & Strong signal used for recovery\\
+5 & 2,500 & 51.64\% & 0.5317 & Near chance under bounded budget\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The pattern is clear: the chosen difference produces a highly separable distribution through four rounds, while the r5 bounded experiment yields little usable signal. The r5 row should not be compared as if every resource were identical: it uses fewer samples and fewer epochs by design. It supports a practical conclusion about the recorded training budget, not a proof that five-round SLIM cannot be distinguished with a different architecture, difference, multi-pair input, or larger computational budget.
+
+\section{Key-Ranking Diagnostics}
+
+Before the end-to-end recovery succeeded, the project recorded useful intermediate failures. A four-round pilot with 16 pairs placed K4 at rank 1 but K3 at rank 15; a greedy beam of one therefore followed the wrong K3 path. A 64-pair LLR diagnostic improved the observed K3 rank to 8. A separate analysis showed that the neural K2 signal was weak even when outer keys were supplied, motivating the exact known-plaintext endgame described in Chapter 4. These observations are important because they explain why a high neural classification accuracy does not automatically yield full key recovery.
+
+Wrong-key response profiles were also collected. Across four K4 structures with 16 pairs, observed true-key ranks were 2, 1, 1, and 1, for a mean rank of 1.25. For K3 after oracle K4 peeling, three 16-pair structures gave ranks 16, 14, and 4, for a mean rank of 11.33. These records justify retaining a K3 beam of approximately 16 candidates rather than selecting only the top-ranked candidate.
+
+\section{Verified Four-Round Recovery}
+
+The latest recorded successful run uses 16 chosen plaintext pairs, LLR aggregation, K4 beam width one, K3 beam width sixteen, and CPU-based exhaustive 16-bit candidate scoring. It completes in 112.703 seconds. The true K4 is ranked first. The true K3 is ranked 16 and is therefore retained by the selected beam. Each surviving branch receives K1/K2 values from exact known-plaintext/state equations; a separate known pair then identifies the path that decrypts correctly.
+
+\begin{table}[H]
+\centering
+\caption{Round-key recovery result for the verified four-round chosen-plaintext trial.}
+\label{tab:recovered-keys}
+\begin{tabular}{lccr}
+\toprule
+Round key & Recovered value & Verification value & Status\\
+\midrule
+K1 & \texttt{0xE437} & \texttt{0xE437} & Match\\
+K2 & \texttt{0x9C3C} & \texttt{0x9C3C} & Match\\
+K3 & \texttt{0x2484} & \texttt{0x2484} & Match\\
+K4 & \texttt{0x0D1C} & \texttt{0x0D1C} & Match\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure \ref{fig:rank-scores} shows the saved score distribution from the key-ranking implementation. A score distribution is evidence about the candidate ordering, while the exact match in Table \ref{tab:recovered-keys} and the separate held-out verification are the evidence for a successful reduced-round recovery.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{../results/key_recovery_scores.png}
+\caption{Saved subkey-score distribution produced by the key-recovery implementation.}
+\label{fig:rank-scores}
+\end{figure}
+
+\section{Post-Recovery Text Decryption}
+
+The final demonstration converts a UTF-8 message into 32-bit blocks, encrypts it with the recovered four-round equivalent key, and then decrypts the ciphertext blocks. The saved output confirms the message
+\begin{quote}
+\texttt{Recovered keys decrypt this four-round SLIM message.}
+\end{quote}
+is recovered exactly. The corresponding ciphertext blocks include \texttt{45EB893C}, \texttt{D186D9D3}, \texttt{A4720F42}, and \texttt{A944FAF4}. The result demonstrates that the recovered round-key vector is operational for the reduced four-round cipher.
+
+It is important not to overinterpret this example. The plaintext was not inferred from ciphertext by a language model, and the attack does not decrypt arbitrary full-SLIM ciphertext. The message is decrypted only after the chosen-plaintext key-recovery experiment has succeeded and has been independently verified.
+
+\section{Discussion}
+
+The experiments establish a coherent chain of evidence. The network distinguishes r4 real pairs from random pairs on unseen master keys. It improves on the specified classical baseline. The r1--r5 sweep indicates that the practical signal declines sharply at the fifth round under the recorded budget. The outer-round and inner-round ranking evidence motivates a beam-search design. Finally, the successful trace recovers all four used round keys and passes independent verification.
+
+The chain also identifies what has not been established. No repeated success-rate experiment estimates variability across attack instances. No optimized classical SLIM key-recovery attack has been implemented as a baseline. No conclusion about 32 rounds follows from the r5 failure boundary. These limits define the appropriate research next steps rather than diminishing the verified four-round result.

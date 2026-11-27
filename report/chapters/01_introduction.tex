@@ -1,0 +1,71 @@
+\chapter{Introduction}
+
+This chapter introduces the motivation for studying reduced-round lightweight ciphers with machine learning, states the problem addressed by this project, and fixes the claims that the remainder of the report will support. The project is deliberately framed as an experimental study of a reduced-round cipher, rather than as a claim against the full design.
+
+\section{Lightweight Cryptography and the SLIM Cipher}
+
+Embedded and Internet-of-Things devices often have restricted memory, energy, silicon area, and computational capability. Lightweight block ciphers address these constraints by using compact substitution, permutation, and key-schedule components while retaining a carefully specified security margin. SLIM is a lightweight Feistel cipher designed for Internet of Health Things settings. Its full instance, SLIM-32/80, encrypts a 32-bit block under an 80-bit master key and recommends 32 rounds \cite{slim2020}.
+
+The fact that a cipher is lightweight does not mean that a small number of rounds is insecure in deployment. The intended security claim belongs to the full design and its recommended round count. Reduced-round variants are nevertheless valuable research objects. They expose how a round function diffuses structured differences, allow attack components to be studied at manageable cost, and make the boundary between a useful statistical signal and random-looking data visible.
+
+\section{Differential Cryptanalysis}
+
+Differential cryptanalysis studies how differences between two related inputs propagate through a keyed cipher. Let $E_K^{(r)}$ denote encryption for $r$ rounds under key $K$. Given two plaintexts $P$ and $P' = P \xor \Delta_P$, an attacker studies the output difference
+\begin{equation}
+\Delta_C = E_K^{(r)}(P) \xor E_K^{(r)}(P').
+\end{equation}
+For a random permutation, many structured input/output difference relations occur with probabilities close to those expected from random data. For a reduced cipher, a carefully selected input difference can instead produce a distribution with detectable bias. Classical differential cryptanalysis exploits such bias through explicit trails, difference distribution tables, and key ranking \cite{biham1991}.
+
+The present project uses a fixed 32-bit input difference
+\begin{equation}
+\Delta_P = \mathtt{0x00400000}.
+\end{equation}
+The exact value is a design choice for the experiment, not a universal property of SLIM. It is held fixed so that models, baselines, and key-recovery stages are evaluated under the same chosen-plaintext condition.
+
+\section{Why Neural Distinguishers}
+
+A cryptographic distinguisher decides whether samples come from a real cipher under a specified relation or from a random process. In the setting used here, a sample contains two ciphertexts obtained from plaintexts separated by $\Delta_P$. The positive class contains genuine chosen-plaintext pairs. The negative class contains a ciphertext paired with an independently generated counterpart. The task is therefore binary classification:
+\begin{equation}
+f_\theta(C_0,C_1) \rightarrow [0,1],
+\end{equation}
+where $f_\theta$ estimates the probability that the pair is produced by the real differential experiment.
+
+Gohr demonstrated that residual neural networks can act as powerful distinguishers for reduced-round Speck, including in settings where a conventional differential model is weaker \cite{gohr2019}. A neural network does not replace cryptanalytic reasoning. It supplies a learned scoring function that may capture dependencies not represented by a simple hand-built statistic. The output is useful only when its data-generation process, test split, metric, and attack conversion are stated precisely.
+
+\section{Problem Statement}
+
+The project asks four linked questions:
+\begin{enumerate}[label=\arabic*.]
+    \item Can a residual convolutional neural network distinguish four-round SLIM chosen-plaintext ciphertext pairs from random pairs when tested on master keys unseen during training?
+    \item Does that model outperform a transparent, non-neural baseline built from ciphertext-difference nibbles on the same held-out test set?
+    \item How does the distinguishing signal change as the number of reduced rounds increases from one to five under recorded training budgets?
+    \item Can the distinguisher be incorporated into a complete chosen-plaintext four-round round-key recovery, followed by independent verification and ordinary decryption?
+\end{enumerate}
+
+The questions separate three levels of evidence. A high classification score demonstrates a distinguisher. A good subkey rank demonstrates that the score can guide search. Verified recovery of all round keys on an independent pair demonstrates an attack result for the stated reduced-round setting.
+
+\section{Objectives}
+
+The objectives of this work are:
+\begin{enumerate}[label=\arabic*.]
+    \item implement reduced-round SLIM encryption and decryption with automated round-trip checks;
+    \item generate train, validation, and test splits from disjoint pools of 80-bit master keys;
+    \item train a Gohr-style residual convolutional neural distinguisher on binary ciphertext-pair representations;
+    \item compare the network against a transparent difference-only Naive Bayes baseline;
+    \item measure held-out performance across one to five rounds;
+    \item build a key-recovery procedure that combines neural K4/K3 ranking with exact known-plaintext recovery of K1/K2;
+    \item save configurations, JSON records, plots, commands, and tests that make the experiment inspectable; and
+    \item provide a dashboard demonstration of encryption and post-recovery decryption.
+\end{enumerate}
+
+\section{Scope and Honest Claims}
+
+The strongest claim supported by this report is precise: a recorded chosen-plaintext experiment recovered an equivalent four-round key consisting of K1--K4 and verified it on a held-out plaintext/ciphertext pair. The attack uses 16 selected pairs, an LLR scorer, a K4 beam width of one, and a K3 beam width of sixteen. It does \emph{not} recover a unique 80-bit master key. Four rounds consume only K1--K4, whereas the fifth and later round-key material remains unused.
+
+This report does not claim to break the full 32-round SLIM cipher. It also does not claim ciphertext-only recovery of English text. The text shown in the demonstration is encrypted and decrypted after the reduced-round key path has been recovered and verified. That is ordinary decryption after key recovery, not language-model inference from ciphertext.
+
+The five-round result is also bounded. The recorded r5 model used 10,000 training pairs, 2,500 validation pairs, 2,500 test pairs, and ten CPU epochs. Its near-chance result is useful as a measured boundary under that budget, but it is not a theorem that no more expensive five-round attack can work.
+
+\section{Report Organization}
+
+Chapter 2 reviews classical differential cryptanalysis, neural differential distinguishers, residual networks, and prior analysis of SLIM. Chapter 3 describes the cipher model, data-generation process, fixed difference, and key-disjoint experimental splits. Chapter 4 presents the neural architecture, training procedure, classical baseline, recovery method, and reproducibility design. Chapter 5 reports the held-out metrics, baseline comparison, round sweep, recovery trace, and text-decryption demonstration. Chapter 6 summarises contributions, limitations, future work, and the final conclusion. Appendices collect commands, implementation artifacts, and selected result-record fields.
